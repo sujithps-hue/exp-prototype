@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HiWox — Passive Wellness Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --teal:#028090; --navy:#0D1F2D; --mint:#06D6A0;
+  --green:#22C55E; --yellow:#EAB308; --orange:#F97316; --red:#EF4444;
+  --sub:#4A5568; --border:#E2E8F0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:linear-gradient(135deg,#0D1F2D 0%,#1a3a5c 100%);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;}
+
+/* ── PHONE FRAME ── */
+#phone{
+  width:min(390px,100vw);height:min(844px,calc(100vh - 32px));
+  background:#F1F5F9;border-radius:clamp(0px,6vw,48px);overflow:hidden;
+  position:relative;
+  box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 2px #2a2a2a,0 0 0 6px #1a1a1a;
+}
+#status-bar{
+  height:44px;background:var(--navy);display:flex;align-items:center;
+  justify-content:space-between;padding:0 22px;color:#fff;font-size:12px;font-weight:700;
+  flex-shrink:0;
+}
+#app{height:calc(100% - 44px);overflow:hidden;position:relative;}
+.screen{position:absolute;inset:0;overflow-y:auto;background:#F1F5F9;
+  display:none;padding-bottom:70px;}
+.screen.active{display:block;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:2px;}
+
+/* ── PERMISSION OVERLAY ── */
+#perm-overlay{
+  position:absolute;inset:0;background:linear-gradient(160deg,#0D1F2D,#0a2840);
+  z-index:900;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:28px;text-align:center;
+}
+#perm-overlay.hidden{display:none;}
+.perm-logo{font-size:48px;margin-bottom:12px;}
+.perm-title{font-size:22px;font-weight:900;color:#fff;margin-bottom:6px;}
+.perm-sub{font-size:12px;color:rgba(255,255,255,.5);margin-bottom:28px;line-height:1.6;}
+.perm-items{width:100%;margin-bottom:28px;}
+.perm-item{
+  display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);
+  border-radius:12px;padding:12px 14px;margin-bottom:8px;text-align:left;
+}
+.perm-icon{font-size:22px;width:32px;flex-shrink:0;}
+.perm-item-text{flex:1;}
+.perm-item-title{font-size:12px;font-weight:700;color:#fff;}
+.perm-item-desc{font-size:10px;color:rgba(255,255,255,.45);margin-top:1px;}
+.perm-badge{font-size:9px;font-weight:800;padding:2px 7px;border-radius:8px;flex-shrink:0;}
+.badge-live{background:rgba(6,214,160,.2);color:var(--mint);}
+.badge-auto{background:rgba(255,255,255,.1);color:rgba(255,255,255,.5);}
+.start-btn{
+  width:100%;padding:16px;background:linear-gradient(135deg,var(--teal),var(--mint));
+  color:#fff;font-size:15px;font-weight:900;border:none;border-radius:14px;cursor:pointer;
+  letter-spacing:.5px;box-shadow:0 8px 24px rgba(2,128,144,.4);
+}
+.skip-btn{
+  margin-top:12px;background:none;border:none;color:rgba(255,255,255,.35);
+  font-size:11px;cursor:pointer;
+}
+
+/* ── BOTTOM NAV ── */
+#bottom-nav{
+  position:absolute;bottom:0;left:0;right:0;height:70px;
+  background:var(--navy);display:flex;border-top:1px solid rgba(255,255,255,.08);z-index:500;
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;color:rgba(255,255,255,.4);cursor:pointer;transition:all .2s;
+  background:none;border:none;font-size:10px;font-weight:700;position:relative;
+}
+.nav-btn.active{color:var(--mint);}
+.nav-btn.active .ni{transform:scale(1.15);}
+.ni{font-size:22px;transition:transform .2s;display:block;}
+.ndot{
+  position:absolute;top:8px;right:calc(50% - 18px);
+  width:8px;height:8px;background:var(--red);border-radius:50%;display:none;
+}
+.nav-btn.has-alert .ndot{display:block;}
+
+/* ── HERO / HOME ── */
+.hero{background:linear-gradient(160deg,var(--navy) 0%,#1e3a52 70%);padding:18px 18px 22px;color:#fff;}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
+.greeting{font-size:11px;color:rgba(255,255,255,.5);}
+.uname{font-size:15px;font-weight:900;margin-top:2px;}
+.sync-chip{
+  display:flex;align-items:center;gap:5px;background:rgba(6,214,160,.15);
+  border:1px solid rgba(6,214,160,.3);border-radius:12px;padding:4px 9px;
+  font-size:10px;color:var(--mint);font-weight:700;cursor:pointer;
+}
+.pdot{width:6px;height:6px;border-radius:50%;background:var(--mint);animation:pulse 1.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.dna-row{display:flex;align-items:center;gap:18px;}
+.gauge-wrap{position:relative;width:116px;height:116px;flex-shrink:0;}
+.gauge-wrap canvas{position:absolute;top:0;left:0;}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.gscore{font-size:34px;font-weight:900;color:var(--mint);line-height:1;}
+.gsub{font-size:10px;color:rgba(255,255,255,.45);}
+.dna-meta{flex:1;}
+.dna-lbl{font-size:10px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.7px;}
+.dna-status{font-size:13px;font-weight:800;margin:4px 0 8px;}
+.apill{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:14px;font-size:11px;font-weight:800;
+}
+.p-GREEN{background:rgba(34,197,94,.2);color:#4ADE80;}
+.p-YELLOW{background:rgba(234,179,8,.2);color:#FDE047;}
+.p-ORANGE{background:rgba(249,115,22,.2);color:#FB923C;}
+.p-RED{background:rgba(239,68,68,.2);color:#F87171;}
+.stat-row{display:flex;gap:7px;margin-top:10px;}
+.schip{font-size:10px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.08);border-radius:6px;padding:3px 8px;}
+.ticker{
+  margin:10px 14px 0;background:rgba(2,128,144,.12);border:1px solid rgba(2,128,144,.3);
+  border-radius:8px;padding:7px 12px;font-size:10px;color:#5EEAD4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.slbl{font-size:11px;font-weight:800;color:var(--sub);text-transform:uppercase;
+  letter-spacing:.7px;padding:13px 14px 7px;}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 11px 4px;}
+.acard{
+  background:#fff;border-radius:14px;padding:10px 5px 8px;text-align:center;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  border:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.acard:active{transform:scale(.93);}
+.aicon{font-size:22px;display:block;margin-bottom:2px;}
+.aname{font-size:8px;color:var(--sub);font-weight:700;line-height:1.2;margin-bottom:5px;}
+.ascore{font-size:22px;font-weight:900;}
+.sbar{height:3px;background:#EEF2FF;border-radius:2px;margin:5px 4px 4px;overflow:hidden;}
+.sfill{height:100%;border-radius:2px;transition:width .6s;}
+.adot{width:7px;height:7px;border-radius:50%;margin:0 auto;}
+.d-GREEN{background:var(--green)}.d-YELLOW{background:var(--yellow)}
+.d-ORANGE{background:var(--orange)}.d-RED{background:var(--red)}
+/* LIVE indicator on card */
+.live-tag{
+  font-size:7px;font-weight:900;color:var(--mint);
+  background:rgba(6,214,160,.15);border-radius:4px;padding:1px 4px;
+  display:none;margin:1px auto 0;
+}
+.live-tag.show{display:block;}
+
+/* ── MONITOR ── */
+.mon-hero{background:linear-gradient(160deg,#0a1628,#0d2340);padding:14px;color:#fff;}
+.mon-title{font-size:16px;font-weight:900;margin-bottom:2px;}
+.mon-sub{font-size:10px;color:rgba(255,255,255,.4);margin-bottom:12px;}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.mst{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 7px;text-align:center;}
+.mst-v{font-size:22px;font-weight:900;color:var(--mint);}
+.mst-l{font-size:9px;color:rgba(255,255,255,.4);margin-top:2px;font-weight:700;}
+
+/* LIVE SENSOR PANEL */
+.sensor-panel{
+  margin:10px 12px 2px;background:#fff;border-radius:12px;
+  border:1.5px solid rgba(6,214,160,.4);overflow:hidden;
+  box-shadow:0 0 0 1px rgba(6,214,160,.1),0 2px 8px rgba(0,0,0,.06);
+}
+.sensor-panel-header{
+  background:linear-gradient(135deg,rgba(2,128,144,.12),rgba(6,214,160,.08));
+  padding:8px 12px;display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid var(--border);
+}
+.spht{font-size:11px;font-weight:800;color:var(--teal);}
+.sph-badge{font-size:9px;font-weight:800;color:var(--mint);background:rgba(6,214,160,.15);
+  border-radius:6px;padding:2px 7px;}
+.sensor-row{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;
+  border-bottom:1px solid var(--border);
+}
+.sensor-row:last-child{border-bottom:none;}
+.s-ico{font-size:16px;width:22px;flex-shrink:0;}
+.s-name{font-size:10px;font-weight:700;color:#0D1F2D;flex:1;}
+.s-val{font-size:10px;font-weight:700;border-radius:6px;padding:2px 7px;}
+.s-val.live{color:var(--mint);background:rgba(6,214,160,.12);}
+.s-val.sim{color:#94A3B8;background:#F1F5F9;}
+.s-val.waiting{color:var(--yellow);background:rgba(234,179,8,.1);}
+
+/* Stream feed */
+.sfeed{padding:8px 11px;}
+.sentry{
+  background:#fff;border-radius:10px;padding:9px 11px;margin-bottom:7px;
+  border-left:3px solid var(--teal);display:flex;flex-direction:column;gap:3px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);animation:sIn .3s ease;
+}
+.sentry.trigger{border-left-color:var(--yellow);}
+.sentry.escalation{border-left-color:var(--red);background:#FFF5F5;}
+.sentry.real{border-left-color:var(--mint);}
+@keyframes sIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.stop{display:flex;justify-content:space-between;}
+.ssrc{font-size:10px;font-weight:800;color:var(--teal);}
+.ssrc.trigger{color:#B45309;}.ssrc.escalation{color:var(--red);}.ssrc.real{color:var(--mint);}
+.stime{font-size:9px;color:#A0AEC0;}
+.sarea{font-size:9px;color:rgba(2,128,144,.7);margin-bottom:2px;}
+.sdtl{font-size:11px;color:var(--sub);line-height:1.4;}
+
+/* ── ANALYTICS ── */
+.ahdr{background:var(--navy);padding:13px 15px;color:#fff;}
+.ahdr h1{font-size:17px;font-weight:900;}
+.ahdr p{font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;}
+.pills{display:flex;gap:6px;padding:9px 11px 5px;overflow-x:auto;scrollbar-width:none;}
+.pills::-webkit-scrollbar{display:none;}
+.pill{
+  flex-shrink:0;padding:5px 10px;border-radius:14px;font-size:10px;font-weight:700;
+  cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--sub);transition:all .2s;
+}
+.pill.active{background:var(--teal);color:#fff;border-color:var(--teal);}
+.ccrd{
+  background:#fff;border-radius:12px;margin:0 11px 9px;padding:12px;
+  border:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,.05);
+}
+.ccrd h3{font-size:12px;font-weight:800;color:#0D1F2D;margin-bottom:9px;}
+.cbox{height:138px;}
+.mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:0 11px 9px;}
+.mtile{background:#fff;border-radius:10px;padding:10px 11px;border:1px solid var(--border);}
+.ml{font-size:9px;color:var(--sub);font-weight:700;margin-bottom:2px;display:flex;justify-content:space-between;align-items:center;}
+.mv{font-size:19px;font-weight:900;color:#0D1F2D;}
+.mu{font-size:10px;color:var(--sub);}
+.mc{font-size:9px;margin-top:3px;font-weight:700;}
+.ug{color:var(--green);}.dg{color:var(--red);}
+.ltag{font-size:8px;font-weight:800;background:rgba(6,214,160,.15);color:var(--mint);border-radius:5px;padding:1px 5px;}
+.stag{font-size:8px;font-weight:700;background:#F1F5F9;color:#94A3B8;border-radius:5px;padding:1px 5px;}
+.srctags{padding:0 11px 11px;}
+.srct{display:inline-block;background:#EEF9FA;color:var(--teal);border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;margin:2px;}
+
+/* ── ALERTS ── */
+.alhdr{background:var(--navy);padding:13px 15px;color:#fff;}
+.alhdr h1{font-size:17px;font-weight:900;}
+.alhdr p{font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;}
+.acnts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:9px 11px;}
+.act{background:#fff;border-radius:10px;padding:9px 6px;text-align:center;border:1px solid var(--border);}
+.acv{font-size:23px;font-weight:900;}
+.acl{font-size:8px;font-weight:800;margin-top:2px;letter-spacing:.4px;}
+.ali{
+  margin:0 11px 7px;background:#fff;border-radius:10px;padding:10px 12px;
+  border:1px solid var(--border);border-left:4px solid;
+}
+.ai-GREEN{border-left-color:var(--green)}.ai-YELLOW{border-left-color:var(--yellow)}
+.ai-ORANGE{border-left-color:var(--orange)}.ai-RED{border-left-color:var(--red)}
+.ait{font-size:11px;font-weight:800;color:#0D1F2D;margin-bottom:3px;}
+.aid{font-size:11px;color:var(--sub);line-height:1.4;}
+.aim{display:flex;justify-content:space-between;margin-top:7px;}
+.aia{font-size:10px;font-weight:700;color:var(--teal);}
+.aitm{font-size:10px;color:#A0AEC0;}
+.lcard{
+  margin:0 11px 7px;background:#fff;border-radius:10px;padding:10px 12px;
+  border:1px solid var(--border);border-left:4px solid;
+}
+.lcl{font-size:11px;font-weight:800;margin-bottom:2px;}
+.lcd{font-size:10px;color:var(--sub);}
+
+/* ── DETAIL SHEET ── */
+#overlay{position:absolute;inset:0;background:rgba(13,31,45,.75);z-index:600;
+  display:none;backdrop-filter:blur(2px);}
+#overlay.open{display:block;animation:fi .2s;}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+#dsheet{
+  position:absolute;bottom:0;left:0;right:0;background:#fff;
+  border-radius:22px 22px 0 0;max-height:82%;overflow-y:auto;
+  animation:su .28s cubic-bezier(.4,0,.2,1);
+}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.dhdr{
+  padding:15px 17px;position:sticky;top:0;background:#fff;
+  border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;
+  border-radius:22px 22px 0 0;
+}
+.dhdr h2{font-size:17px;font-weight:900;color:#0D1F2D;}
+.xbtn{
+  width:29px;height:29px;border-radius:50%;border:none;background:#F1F5F9;
+  cursor:pointer;font-size:14px;font-weight:700;color:var(--sub);
+  display:flex;align-items:center;justify-content:center;
+}
+.dbody{padding:13px 17px 24px;}
+.dsec{font-size:10px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.7px;margin:13px 0 6px;}
+.dmr{
+  display:flex;justify-content:space-between;padding:8px 10px;
+  border-bottom:1px solid var(--border);align-items:center;
+}
+.dml{font-size:11px;color:var(--sub);}
+.dmv{font-size:13px;font-weight:800;color:#0D1F2D;}
+.dtr{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.dtd{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:2px;}
+.dtt{font-size:11px;color:var(--sub);flex:1;line-height:1.4;}
+.dab{font-size:9px;font-weight:800;display:block;margin-top:2px;}
+
+/* Desktop label */
+#strip{color:rgba(255,255,255,.3);font-size:11px;margin-top:13px;text-align:center;max-width:390px;}
+</style>
+</head>
+<body>
+
+<div id="phone">
+  <!-- STATUS BAR -->
+  <div id="status-bar">
+    <span id="clk">9:41</span>
+    <span style="letter-spacing:2px;font-size:10px;color:var(--mint);">HIWOX</span>
+    <span id="batt-status">📶 🔋</span>
+  </div>
+
+  <div id="app">
+
+    <!-- ════════════════════════════════
+         PERMISSION SCREEN
+    ════════════════════════════════ -->
+    <div id="perm-overlay">
+      <div class="perm-logo">🧬</div>
+      <div class="perm-title">HiWox Wellness Engine</div>
+      <div class="perm-sub">Passive intelligence. No manual input.<br>Grant access to your phone sensors to see live wellness data.</div>
+      <div class="perm-items">
+        <div class="perm-item">
+          <div class="perm-icon">👟</div>
+          <div class="perm-item-text">
+            <div class="perm-item-title">Motion & Accelerometer</div>
+            <div class="perm-item-desc">Real-time step counting, activity level, posture detection</div>
+          </div>
+          <span class="perm-badge badge-live">LIVE</span>
+        </div>
+        <div class="perm-item">
+          <div class="perm-icon">📍</div>
+          <div class="perm-item-text">
+            <div class="perm-item-title">Location / GPS</div>
+            <div class="perm-item-desc">Location diversity → social mobility score, gym detection</div>
+          </div>
+          <span class="perm-badge badge-live">LIVE</span>
+        </div>
+        <div class="perm-item">
+          <div class="perm-icon">🔋</div>
+          <div class="perm-item-text">
+            <div class="perm-item-title">Battery & Charging State</div>
+            <div class="perm-item-desc">Plugged-in time → sleep window inference (zero input)</div>
+          </div>
+          <span class="perm-badge badge-auto">AUTO</span>
+        </div>
+        <div class="perm-item">
+          <div class="perm-icon">📱</div>
+          <div class="perm-item-text">
+            <div class="perm-item-title">Screen State & Time</div>
+            <div class="perm-item-desc">Screen-on duration → digital wellness score, sleep proxy</div>
+          </div>
+          <span class="perm-badge badge-auto">AUTO</span>
+        </div>
+        <div class="perm-item">
+          <div class="perm-icon">📶</div>
+          <div class="perm-item-text">
+            <div class="perm-item-title">Network Type</div>
+            <div class="perm-item-desc">Connection pattern → digital behaviour signal</div>
+          </div>
+          <span class="perm-badge badge-auto">AUTO</span>
+        </div>
+      </div>
+      <button class="start-btn" id="start-btn" onclick="startSensing()">
+        ⚡ Start Passive Sensing
+      </button>
+      <button class="skip-btn" onclick="skipPerms()">Skip — use simulated data</button>
+    </div>
+
+    <!-- ════════════════════════════════
+         HOME DASHBOARD
+    ════════════════════════════════ -->
+    <div id="screen-home" class="screen active">
+      <div class="hero">
+        <div class="hero-top">
+          <div><div class="greeting">Good morning 👋</div><div class="uname">Sujith Sudarshan</div></div>
+          <div class="sync-chip" onclick="goToMonitor()">
+            <div class="pdot"></div><span id="sync-lbl">Live</span>
+          </div>
+        </div>
+        <div class="dna-row">
+          <div class="gauge-wrap">
+            <canvas id="gauge-c" width="116" height="116"></canvas>
+            <div class="gauge-center"><div class="gscore" id="dna-v">71</div><div class="gsub">/100</div></div>
+          </div>
+          <div class="dna-meta">
+            <div class="dna-lbl">Wellness DNA Score</div>
+            <div class="dna-status">Attention Needed</div>
+            <div class="apill p-YELLOW" id="home-pill">⚠ YELLOW ALERT</div>
+            <div class="stat-row">
+              <div class="schip">⚡ <span id="tc">5</span> Triggers</div>
+              <div class="schip">🔴 <span id="ec">0</span> Escalations</div>
+            </div>
+          </div>
+        </div>
+        <div class="ticker" id="ticker">📡 Live: 4,280 steps · HRV 42ms · Sleep 6.4h · Screen 8.2h</div>
+      </div>
+      <div class="slbl">9 Wellness Areas</div>
+      <div class="grid" id="agrid"></div>
+      <div class="slbl">Recent Data Events</div>
+      <div id="recent" style="padding:0 11px 8px;"></div>
+    </div>
+
+    <!-- ════════════════════════════════
+         PASSIVE DATA MONITOR
+    ════════════════════════════════ -->
+    <div id="screen-monitor" class="screen">
+      <div class="mon-hero">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+          <div class="pdot"></div>
+          <span style="font-size:11px;font-weight:700;color:var(--mint);">PASSIVE STREAMS — COLLECTING NOW</span>
+        </div>
+        <div class="mon-title">Data Monitor</div>
+        <div class="mon-sub">India-first · No wearables · No manual input</div>
+        <div class="mstats">
+          <div class="mst"><div class="mst-v" id="api-cnt">12</div><div class="mst-l">Active APIs</div></div>
+          <div class="mst"><div class="mst-v" id="dp-cnt">847</div><div class="mst-l">Data Points</div></div>
+          <div class="mst"><div class="mst-v" style="color:var(--yellow)" id="tr-cnt">5</div><div class="mst-l">Triggers ON</div></div>
+        </div>
+      </div>
+
+      <!-- LIVE SENSOR READINGS PANEL -->
+      <div class="sensor-panel">
+        <div class="sensor-panel-header">
+          <span class="spht">📱 Device Sensors — Live Readings</span>
+          <span class="sph-badge">REAL DATA</span>
+        </div>
+        <div id="live-sensor-panel">
+          <div class="sensor-row"><span class="s-ico">👟</span><span class="s-name">Accelerometer / Steps</span><span class="s-val waiting">Waiting for permission…</span></div>
+          <div class="sensor-row"><span class="s-ico">📍</span><span class="s-name">GPS / Location</span><span class="s-val waiting">Waiting…</span></div>
+          <div class="sensor-row"><span class="s-ico">🔋</span><span class="s-name">Battery + Charging State</span><span class="s-val waiting">Initialising…</span></div>
+          <div class="sensor-row"><span class="s-ico">📱</span><span class="s-name">Screen State</span><span class="s-val live">Tracking now</span></div>
+          <div class="sensor-row"><span class="s-ico">📶</span><span class="s-name">Network Type</span><span class="s-val waiting">Checking…</span></div>
+        </div>
+      </div>
+
+      <div class="slbl" style="padding-top:6px;">Passive Event Log</div>
+      <div class="sfeed" id="stream-feed"></div>
+    </div>
+
+    <!-- ════════════════════════════════
+         ANALYTICS
+    ════════════════════════════════ -->
+    <div id="screen-analytics" class="screen">
+      <div class="ahdr"><h1>Analytics Dashboard</h1><p>30-day wellness intelligence</p></div>
+      <div class="pills" id="a-tabs"></div>
+      <div id="a-body"></div>
+    </div>
+
+    <!-- ════════════════════════════════
+         ALERTS
+    ════════════════════════════════ -->
+    <div id="screen-alerts" class="screen">
+      <div class="alhdr"><h1>Alerts &amp; Triggers</h1><p>Automated escalation engine</p></div>
+      <div class="acnts" id="acnts"></div>
+      <div class="slbl" style="padding-top:4px;">Active Triggers</div>
+      <div id="alist"></div>
+      <div class="slbl">Alert Level System</div>
+      <div id="alsys"></div>
+    </div>
+
+    <!-- DETAIL SHEET -->
+    <div id="overlay" onclick="closeD()">
+      <div id="dsheet" onclick="event.stopPropagation()">
+        <div class="dhdr"><h2 id="d-title"></h2><button class="xbtn" onclick="closeD()">✕</button></div>
+        <div class="dbody" id="d-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="go('home')"><span class="ni">🏠</span>Home</button>
+    <button class="nav-btn" id="nav-monitor" onclick="go('monitor')"><span class="ni">📡</span>Monitor</button>
+    <button class="nav-btn" id="nav-analytics" onclick="go('analytics')"><span class="ni">📊</span>Analytics</button>
+    <button class="nav-btn has-alert" id="nav-alerts" onclick="go('alerts')">
+      <div class="ndot"></div><span class="ni">🔔</span>Alerts
+    </button>
+  </div>
+</div>
+
+<div id="strip">
+  HiWox Wellness Engine · Passive Data Intelligence · Sujith Sudarshan · March 2026<br>
+  <span style="font-size:10px;">Tap any wellness card for detail · Real sensors: accelerometer, GPS, battery, screen</span>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA MODEL
+// ══════════════════════════════════════════════════
+const AREAS = [
+  { id:'physical', name:'Physical', long:'Physical Wellness', icon:'🏃', color:'#028090',
+    score:68, al:'YELLOW', real:false,
+    desc:'Tracks physical activity and fitness from phone sensors — no wearable needed.',
+    sensors:['Google Fit API','Accelerometer','Camera PPG (rear)','GPS'],
+    metrics:[
+      {l:'Daily Steps',v:4280,u:'steps',dir:1,real:false},
+      {l:'Activity Compliance',v:68,u:'%',dir:1,real:false},
+      {l:'Resting Heart Rate',v:78,u:'bpm',dir:-1,real:false},
+      {l:'Energy Index',v:6.2,u:'/10',dir:1,real:false},
+    ],
+    triggers:[
+      {t:'Steps < 5,000 for 3 days → Movement Reminder (Google Fit push)',on:true,sev:'YELLOW'},
+      {t:'Workout < 2/week → Nudge (no gym GPS for 5+ days)',on:true,sev:'YELLOW'},
+      {t:'Resting HR > 100 → Red Alert (camera PPG)',on:false,sev:'RED'},
+    ],
+  },
+  { id:'nutrition', name:'Nutrition', long:'Nutritional & Metabolic', icon:'🥗', color:'#2D6A4F',
+    score:74, al:'YELLOW', real:false,
+    desc:'Analyzes food delivery and grocery orders to infer nutrition without any food logging.',
+    sensors:['Swiggy/Zomato NLP','BigBasket / Blinkit','1mg Purchase Data'],
+    metrics:[
+      {l:'Diet Compliance',v:74,u:'%',dir:1,real:false},
+      {l:'Metabolic Risk',v:4.2,u:'/10',dir:-1,real:false},
+      {l:'Sugar Index',v:5.8,u:'/10',dir:-1,real:false},
+      {l:'Protein Adequacy',v:58,u:'%',dir:1,real:false},
+    ],
+    triggers:[
+      {t:'Sugar > 4x/week (Swiggy NLP item scan)',on:true,sev:'YELLOW'},
+      {t:'Water < 2L/day (Blinkit order frequency)',on:false,sev:'YELLOW'},
+      {t:'Glucose > 125 mg/dl (1mg/Tata lab flag)',on:false,sev:'RED'},
+    ],
+  },
+  { id:'mental', name:'Mental', long:'Mental & Emotional', icon:'🧠', color:'#1565C0',
+    score:62, al:'ORANGE', real:false,
+    desc:'HRV from camera PPG + keyboard dynamics + WhatsApp latency → stress and emotional state.',
+    sensors:['Camera PPG (HRV)','Keyboard Dynamics','WhatsApp Latency','Front Camera'],
+    metrics:[
+      {l:'HRV',v:38,u:'ms',dir:1,real:false},
+      {l:'Stress Score',v:7.2,u:'/10',dir:-1,real:false},
+      {l:'Emotional Stability',v:5.8,u:'/10',dir:1,real:false},
+      {l:'Burnout Risk',v:6.5,u:'/10',dir:-1,real:false},
+    ],
+    triggers:[
+      {t:'HRV low 3 days + keyboard errors elevated → Stress Toolkit',on:true,sev:'ORANGE'},
+      {t:'Mood < 4 for 5 days (front camera analysis) → Resilience Module',on:true,sev:'ORANGE'},
+      {t:'Anxiety > 8 for 5 days + social withdrawal → Red Alert',on:false,sev:'RED'},
+    ],
+  },
+  { id:'sleep', name:'Sleep', long:'Sleep & Recovery', icon:'😴', color:'#4A2880',
+    score:71, al:'YELLOW', real:false,
+    desc:'Infers sleep from charging logs and screen state — zero user input.',
+    sensors:['Charging Log','Screen State','Digital Wellbeing API'],
+    metrics:[
+      {l:'Sleep Efficiency',v:71,u:'%',dir:1,real:false},
+      {l:'Sleep Duration',v:6.4,u:'h',dir:1,real:false},
+      {l:'Circadian Score',v:6.8,u:'/10',dir:1,real:false},
+      {l:'Recovery Index',v:5.9,u:'/10',dir:1,real:false},
+    ],
+    triggers:[
+      {t:'Sleep < 6h for 3 days (charge log) → Sleep Hygiene Guide',on:true,sev:'YELLOW'},
+      {t:'Screen > 1hr before bed → Detox Reminder at 9:30pm',on:false,sev:'YELLOW'},
+      {t:'Chronic insomnia > 2 weeks → Specialist escalation',on:false,sev:'RED'},
+    ],
+  },
+  { id:'sexual', name:'Repro', long:'Sexual & Reproductive', icon:'💗', color:'#9B2C6E',
+    score:82, al:'GREEN', real:false,
+    desc:'Cycle tracking API + pharmacy purchase patterns → hormonal and reproductive health.',
+    sensors:['Flo / Clue API','1mg Purchase History','Amazon / Flipkart'],
+    metrics:[
+      {l:'Hormonal Stability',v:82,u:'/100',dir:1,real:false},
+      {l:'Repro Health Score',v:80,u:'/100',dir:1,real:false},
+      {l:'Cycle Regularity',v:94,u:'%',dir:1,real:false},
+    ],
+    triggers:[
+      {t:'Irregular cycles 2 months (Flo API) → Guidance + Practo',on:false,sev:'YELLOW'},
+      {t:'Pain score > 7 (1mg painkiller pattern) → Medical flag',on:false,sev:'ORANGE'},
+      {t:'Cycle irregularity 3+ months → Specialist',on:false,sev:'RED'},
+    ],
+  },
+  { id:'financial', name:'Finance', long:'Financial Wellness', icon:'💰', color:'#B7770D',
+    score:65, al:'YELLOW', real:false,
+    desc:'Account Aggregator pulls bank + UPI data → savings, debt, financial stress.',
+    sensors:['Account Aggregator','GPay / PhonePe UPI','Bank Statement'],
+    metrics:[
+      {l:'Financial Stability',v:65,u:'/100',dir:1,real:false},
+      {l:'Savings Ratio',v:12,u:'%',dir:1,real:false},
+      {l:'Financial Stress',v:6.8,u:'/10',dir:-1,real:false},
+      {l:'Debt-to-Income',v:34,u:'%',dir:-1,real:false},
+    ],
+    triggers:[
+      {t:'Savings < 10% for 2 months → Savings Planning Guide',on:true,sev:'YELLOW'},
+      {t:'Financial stress > 7 (UPI distress signals)',on:false,sev:'ORANGE'},
+      {t:'Debt > 60% income → Financial Specialist',on:false,sev:'RED'},
+    ],
+  },
+  { id:'digital', name:'Digital', long:'Tech & Digital Wellness', icon:'📱', color:'#2563EB',
+    score:55, al:'ORANGE', real:false,
+    desc:'Digital Wellbeing API → screen time, app usage, unlock frequency — fully automatic.',
+    sensors:['Digital Wellbeing API','App Usage Stats','Screen State Log'],
+    metrics:[
+      {l:'Screen Time',v:8.2,u:'h/day',dir:-1,real:false},
+      {l:'Digital Dependency',v:6.4,u:'/10',dir:-1,real:false},
+      {l:'Screen Discipline',v:4.8,u:'/10',dir:1,real:false},
+      {l:'App Unlocks',v:87,u:'/day',dir:-1,real:false},
+    ],
+    triggers:[
+      {t:'Screen > 8h/day → Digital Balance Guide pushed',on:true,sev:'ORANGE'},
+      {t:'No detox days in 7 days → Sunday reminder',on:true,sev:'YELLOW'},
+      {t:'Screen > 12h on 3 days → Specialist intervention',on:false,sev:'RED'},
+    ],
+  },
+  { id:'social', name:'Social', long:'Social & Relationship', icon:'🤝', color:'#0E7490',
+    score:74, al:'GREEN', real:false,
+    desc:'Call logs + GPS mobility + WhatsApp patterns → social health and relationship quality.',
+    sensors:['Call Log Analysis','GPS Location','WhatsApp Patterns'],
+    metrics:[
+      {l:'Social Connectedness',v:74,u:'/100',dir:1,real:false},
+      {l:'Relationship Health',v:70,u:'/100',dir:1,real:false},
+      {l:'Loneliness Score',v:3.2,u:'/10',dir:-1,real:false},
+      {l:'Meaningful Calls',v:4,u:'/week',dir:1,real:false},
+    ],
+    triggers:[
+      {t:'Loneliness > 7 (call drop + GPS home-only 7 days)',on:false,sev:'YELLOW'},
+      {t:'No interaction/week (zero calls > 3min for 7 days)',on:false,sev:'ORANGE'},
+      {t:'Social withdrawal > 3 weeks → Specialist',on:false,sev:'RED'},
+    ],
+  },
+  { id:'occupational', name:'Work', long:'Occupational & Corporate', icon:'💼', color:'#92400E',
+    score:58, al:'ORANGE', real:false,
+    desc:'Work app usage after 8pm + posture (accelerometer) + HRV → burnout before collapse.',
+    sensors:['Work App Usage','Accelerometer (posture)','Camera PPG','GPS'],
+    metrics:[
+      {l:'Burnout Risk Index',v:68,u:'/100',dir:-1,real:false},
+      {l:'Productivity Stability',v:5.8,u:'/10',dir:1,real:false},
+      {l:'After-8pm Work',v:3.2,u:'h/day',dir:-1,real:false},
+      {l:'Occ. Health Score',v:58,u:'/100',dir:1,real:false},
+    ],
+    triggers:[
+      {t:'Work stress > 8 (apps after 8pm 4+ days + HRV drop) → Coping Toolkit',on:true,sev:'ORANGE'},
+      {t:'Break freq low (no screen gap > 10min in 3h) → Break Reminder',on:true,sev:'YELLOW'},
+      {t:'Burnout Risk > 85 (60h weeks + sleep < 5h) → Red Alert',on:false,sev:'RED'},
+    ],
+  },
+];
+
+const STREAMS = [
+  {src:'Google Fit API',type:'normal',area:'Physical',detail:'Step count: 4,280. 3-day avg: 4,102. Threshold: BELOW 5,000 → trigger active.'},
+  {src:'Camera PPG',type:'normal',area:'Mental',detail:'HRV: 38ms (baseline 55ms). Stress inference: ELEVATED. Keyboard dynamics corroborating.'},
+  {src:'Digital Wellbeing',type:'trigger',area:'Digital',detail:'Screen time 8.2h. 3rd consecutive day above 8h. Digital Balance Guide queued.'},
+  {src:'Account Aggregator',type:'normal',area:'Finance',detail:'Savings ratio: 12%. Below 20% threshold. Savings Planning Guide pending.'},
+  {src:'Swiggy NLP Scan',type:'trigger',area:'Nutrition',detail:'Items flagged: Gulab Jamun, Cold Coffee+Sugar, Brownie. Sugar count: 4 this week.'},
+  {src:'Charging Log',type:'normal',area:'Sleep',detail:'Plugged 1:14 AM. First screen-on: 6:52 AM. Inferred sleep: 5.6h. 3-day avg: 5.9h.'},
+  {src:'Keyboard Dynamics',type:'normal',area:'Mental',detail:'Delete rate: 34% above baseline. Typing speed: 18% below avg. Stress: 7.2/10.'},
+  {src:'GPS Analysis',type:'normal',area:'Physical',detail:'Home ↔ Office only for 6 consecutive days. No gym visit detected.'},
+  {src:'Work App Monitor',type:'trigger',area:'Work',detail:'Gmail + Slack active 11:42 PM – 1:10 AM. Night 3 of 4. Burnout Risk: 68/100.'},
+  {src:'WhatsApp Patterns',type:'normal',area:'Social',detail:'Response time to close contacts: +4.2s above 30-day baseline.'},
+  {src:'UPI Transaction Log',type:'normal',area:'Finance',detail:'GPay: Rs.5,000 + Rs.3,000 round-figure transfers. Financial Stress: 6.8/10.'},
+  {src:'Accelerometer',type:'normal',area:'Work',detail:'Static posture: 2.8h without movement gap. Break Reminder trigger active.'},
+  {src:'ESCALATION: Mental',type:'escalation',area:'Mental',detail:'ORANGE: HRV low + keyboard stress + 5 consecutive days. Executive notified.'},
+  {src:'Flo API Sync',type:'normal',area:'Repro',detail:'Cycle day 14. Regularity: 94/100. No hormonal anomalies.'},
+  {src:'Call Log Analysis',type:'normal',area:'Social',detail:'Meaningful calls (>5 min): 4 this week. Baseline: 7. Monitoring.'},
+  {src:'1mg Purchase',type:'normal',area:'Nutrition',detail:'Antacid: 2nd purchase this month. Inflammation Indicator flagged.'},
+];
+
+// ══════════════════════════════════════════════════
+// REAL SENSOR ENGINE
+// ══════════════════════════════════════════════════
+const Sensors = {
+  steps: 0,
+  accelBuf: [],
+  lastPeak: 0,
+  accelOK: false,
+  gpsOK: false,
+  gpsCoords: null,
+  gpsLocs: [],
+  battOK: false,
+  isCharging: false,
+  battLevel: null,
+  chargeLog: [],
+  screenOnAt: Date.now(),
+  screenTotalMs: 0,
+  screenEvents: [],
+  lastHidden: null,
+  netType: null,
+  permGranted: false,
+
+  async requestAll() {
+    this.permGranted = true;
+    // iOS DeviceMotion permission (must be called on user gesture)
+    if (typeof DeviceMotionEvent !== 'undefined' &&
+        typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const r = await DeviceMotionEvent.requestPermission();
+        if (r === 'granted') this.startAccel();
+        else this.accelOK = false;
+      } catch(e) { this.startAccel(); } // non-iOS, just start
+    } else {
+      this.startAccel();
+    }
+    this.startGPS();
+    await this.startBattery();
+    this.startScreen();
+    this.startNetwork();
+    this.updatePanel();
+  },
+
+  startAccel() {
+    window.addEventListener('devicemotion', (e) => {
+      const a = e.accelerationIncludingGravity || e.acceleration;
+      if (!a) return;
+      const raw = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
+      const net = Math.abs(raw - 9.81);
+      this.accelBuf.push(net);
+      if (this.accelBuf.length > 25) this.accelBuf.shift();
+      const avg = this.accelBuf.reduce((s,x)=>s+x,0) / this.accelBuf.length;
+      const now = Date.now();
+      if (net > avg + 1.1 && now - this.lastPeak > 350) {
+        this.steps++;
+        this.lastPeak = now;
+        this.onStep();
+      }
+    }, false);
+    this.accelOK = true;
+    this.updatePanel();
+  },
+
+  onStep() {
+    const ph = AREAS.find(a=>a.id==='physical');
+    ph.metrics[0].v = this.steps;
+    ph.metrics[0].real = true;
+    ph.real = true;
+    const comp = Math.min(100, Math.round(this.steps / 100));
+    ph.metrics[1].v = comp;
+    ph.metrics[1].real = true;
+    ph.score = Math.max(20, Math.min(96, 28 + Math.round(this.steps/130)));
+    ph.al = this.steps < 1000 ? 'ORANGE' : this.steps < 5000 ? 'YELLOW' : 'GREEN';
+    refreshCard('physical');
+    this.updatePanel();
+  },
+
+  startGPS() {
+    if (!('geolocation' in navigator)) return;
+    navigator.geolocation.watchPosition(pos => {
+      const prev = this.gpsCoords;
+      this.gpsCoords = {lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy};
+      this.gpsOK = true;
+      if (!prev || this.dist(prev, this.gpsCoords) > 0.001) {
+        this.gpsLocs.push({...this.gpsCoords, t: new Date().toLocaleTimeString()});
+      }
+      // Update social wellness
+      const soc = AREAS.find(a=>a.id==='social');
+      soc.metrics[0].v = Math.min(95, 35 + this.gpsLocs.length * 8);
+      soc.metrics[0].real = true;
+      soc.real = true;
+      refreshCard('social');
+      // Add real stream event
+      const ts = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      S.log.unshift({src:'📍 GPS (REAL)',type:'real',area:'Social/Physical',
+        detail:`Location updated: accuracy ±${Math.round(pos.coords.accuracy)}m · ${this.gpsLocs.length} unique location(s) today.`,time:ts});
+      this.updatePanel();
+    }, err=>{}, {enableHighAccuracy:false, timeout:15000, maximumAge:60000});
+  },
+
+  dist(a,b){ return Math.sqrt((a.lat-b.lat)**2+(a.lng-b.lng)**2); },
+
+  async startBattery() {
+    if (!('getBattery' in navigator)) return;
+    try {
+      const bat = await navigator.getBattery();
+      this.isCharging = bat.charging;
+      this.battLevel = bat.level;
+      this.battOK = true;
+      document.getElementById('batt-status').textContent =
+        `📶 ${bat.charging?'⚡':'🔋'} ${Math.round(bat.level*100)}%`;
+      bat.addEventListener('chargingchange', () => {
+        this.isCharging = bat.charging;
+        this.battLevel = bat.level;
+        const ts = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        const pct = Math.round(bat.level*100);
+        this.chargeLog.push({charging:bat.charging, time:ts, pct});
+        document.getElementById('batt-status').textContent = `📶 ${bat.charging?'⚡':'🔋'} ${pct}%`;
+        const hr = new Date().getHours();
+        const isNight = hr >= 21 || hr <= 7;
+        const sl = AREAS.find(a=>a.id==='sleep');
+        sl.metrics[0].real = true;
+        sl.real = true;
+        if (bat.charging && isNight) {
+          S.log.unshift({src:'🔋 Charging Log (REAL)',type:'real',area:'Sleep',
+            detail:`Phone plugged in at ${ts} (${pct}%). Night-time charge event. Sleep window begins.`,time:ts});
+        } else if (!bat.charging) {
+          S.log.unshift({src:'🔋 Charging Log (REAL)',type:'real',area:'Sleep',
+            detail:`Phone unplugged at ${ts} (${pct}% battery). Morning signal — sleep window may be ending.`,time:ts});
+        }
+        this.updatePanel();
+      });
+      bat.addEventListener('levelchange', () => {
+        this.battLevel = bat.level;
+        this.isCharging = bat.charging;
+        document.getElementById('batt-status').textContent =
+          `📶 ${bat.charging?'⚡':'🔋'} ${Math.round(bat.level*100)}%`;
+        this.updatePanel();
+      });
+    } catch(e) {}
+    this.updatePanel();
+  },
+
+  startScreen() {
+    document.addEventListener('visibilitychange', () => {
+      const now = Date.now();
+      const ts = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      if (document.hidden) {
+        this.lastHidden = now;
+        this.screenEvents.push({type:'off',time:ts});
+      } else {
+        if (this.lastHidden) {
+          const offMs = now - this.lastHidden;
+          this.screenEvents.push({type:'on',time:ts,offMs});
+          if (offMs > 3600000) {
+            const hrs = (offMs/3600000).toFixed(1);
+            const sl = AREAS.find(a=>a.id==='sleep');
+            sl.metrics[1].v = parseFloat(hrs);
+            sl.metrics[1].real = true;
+            sl.real = true;
+            S.log.unshift({src:'📱 Screen Log (REAL)',type:'real',area:'Sleep',
+              detail:`Screen was off for ${hrs}h. Likely sleep window. Duration inferred passively.`,time:ts});
+          }
+        }
+        this.screenTotalMs += this.lastHidden ? now - this.screenOnAt : 0;
+        this.screenOnAt = now;
+        const hrs = ((this.screenTotalMs + (now - this.screenOnAt))/3600000).toFixed(2);
+        const dg = AREAS.find(a=>a.id==='digital');
+        if (parseFloat(hrs) > 0) {
+          dg.metrics[0].v = parseFloat(hrs);
+          dg.metrics[0].real = true;
+          dg.real = true;
+          refreshCard('digital');
+        }
+        this.updatePanel();
+      }
+    });
+    this.updatePanel();
+  },
+
+  startNetwork() {
+    if (!('connection' in navigator)) return;
+    this.netType = navigator.connection.effectiveType;
+    navigator.connection.addEventListener('change', () => {
+      this.netType = navigator.connection.effectiveType;
+      this.updatePanel();
+    });
+    this.updatePanel();
+  },
+
+  updatePanel() {
+    const p = document.getElementById('live-sensor-panel');
+    if (!p) return;
+    const bPct = this.battLevel !== null ? Math.round(this.battLevel*100)+'%' : '—';
+    const bChg = this.isCharging ? '⚡ Charging' : '🔋 Battery';
+    const screenHrs = ((this.screenTotalMs + (Date.now()-this.screenOnAt))/3600000).toFixed(2);
+    p.innerHTML = `
+      <div class="sensor-row">
+        <span class="s-ico">👟</span><span class="s-name">Accelerometer / Steps</span>
+        <span class="s-val ${this.accelOK?'live':'waiting'}">${this.accelOK ? this.steps+' steps (LIVE)' : (this.permGranted?'Starting…':'Grant permission')}</span>
+      </div>
+      <div class="sensor-row">
+        <span class="s-ico">📍</span><span class="s-name">GPS / Location</span>
+        <span class="s-val ${this.gpsOK?'live':'waiting'}">${this.gpsOK ?
+          `±${Math.round(this.gpsCoords.acc)}m · ${this.gpsLocs.length} location(s)` :
+          (this.permGranted?'Acquiring GPS…':'Grant permission')}</span>
+      </div>
+      <div class="sensor-row">
+        <span class="s-ico">🔋</span><span class="s-name">Battery + Charging</span>
+        <span class="s-val ${this.battOK?'live':'sim'}">${this.battOK ? bPct+' · '+bChg : 'Not supported'}</span>
+      </div>
+      <div class="sensor-row">
+        <span class="s-ico">📱</span><span class="s-name">Screen Time (this session)</span>
+        <span class="s-val live">${screenHrs}h · ${this.screenEvents.length} on/off events</span>
+      </div>
+      <div class="sensor-row">
+        <span class="s-ico">📶</span><span class="s-name">Network Type</span>
+        <span class="s-val ${this.netType?'live':'sim'}">${this.netType || 'Unknown'}</span>
+      </div>`;
+  },
+};
+
+// ══════════════════════════════════════════════════
+// APP STATE + NAVIGATION
+// ══════════════════════════════════════════════════
+const S = { screen:'home', aArea:'physical', log:[], dp:847, tick:0, si:0, charts:{} };
+
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.getElementById('nav-'+id).classList.add('active');
+  S.screen = id;
+  if (id==='analytics') buildAnalytics();
+  if (id==='alerts') buildAlerts();
+  if (id==='monitor') { buildFeed(); Sensors.updatePanel(); }
+}
+function goToMonitor() { go('monitor'); }
+
+function startSensing() {
+  document.getElementById('perm-overlay').classList.add('hidden');
+  Sensors.requestAll();
+}
+function skipPerms() {
+  document.getElementById('perm-overlay').classList.add('hidden');
+}
+
+// ══════════════════════════════════════════════════
+// GAUGE
+// ══════════════════════════════════════════════════
+function drawGauge(score) {
+  const c = document.getElementById('gauge-c');
+  if (!c) return;
+  const ctx = c.getContext('2d'), cx=58, cy=58, r=48;
+  ctx.clearRect(0,0,116,116);
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI*.75,Math.PI*2.25);
+  ctx.strokeStyle='rgba(255,255,255,.1)'; ctx.lineWidth=7; ctx.lineCap='round'; ctx.stroke();
+  const g=ctx.createLinearGradient(10,10,106,106);
+  g.addColorStop(0,'#028090'); g.addColorStop(1,'#06D6A0');
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI*.75,Math.PI*.75+(score/100)*Math.PI*1.5);
+  ctx.strokeStyle=g; ctx.lineWidth=7; ctx.lineCap='round'; ctx.stroke();
+}
+
+function sc(s){ return s>=75?'#22C55E':s>=60?'#EAB308':'#EF4444'; }
+
+// ══════════════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════════════
+function buildHome() {
+  document.getElementById('agrid').innerHTML = AREAS.map(a=>`
+    <div class="acard" onclick="openD('${a.id}')">
+      <span class="aicon">${a.icon}</span>
+      <div class="aname">${a.name}</div>
+      <div class="ascore" id="sc-${a.id}" style="color:${sc(a.score)}">${a.score}</div>
+      <div class="sbar"><div class="sfill" id="sf-${a.id}" style="width:${a.score}%;background:${sc(a.score)}"></div></div>
+      <div class="adot d-${a.al}" id="dot-${a.id}"></div>
+      <div class="live-tag" id="lt-${a.id}">LIVE</div>
+    </div>`).join('');
+  buildRecent();
+}
+
+function buildRecent() {
+  document.getElementById('recent').innerHTML = STREAMS.slice(0,5).map(e=>`
+    <div style="background:#fff;border-radius:9px;padding:9px 11px;margin-bottom:5px;
+      border-left:3px solid ${e.type==='escalation'?'#EF4444':e.type==='trigger'?'#EAB308':'#028090'};
+      box-shadow:0 1px 3px rgba(0,0,0,.06);">
+      <div style="font-size:10px;font-weight:800;color:${e.type==='escalation'?'#EF4444':e.type==='trigger'?'#B45309':'#028090'};margin-bottom:2px;">${e.src}</div>
+      <div style="font-size:10px;color:#4A5568;line-height:1.4;">${e.detail.substring(0,90)}…</div>
+    </div>`).join('');
+}
+
+function refreshCard(id) {
+  const a = AREAS.find(x=>x.id===id);
+  if (!a) return;
+  const s=sc(a.score);
+  const se=document.getElementById('sc-'+id); if(se){se.textContent=a.score;se.style.color=s;}
+  const fe=document.getElementById('sf-'+id); if(fe){fe.style.width=a.score+'%';fe.style.background=s;}
+  const de=document.getElementById('dot-'+id); if(de){de.className='adot d-'+a.al;}
+  const le=document.getElementById('lt-'+id); if(le&&a.real)le.classList.add('show');
+}
+
+// ══════════════════════════════════════════════════
+// STREAM FEED
+// ══════════════════════════════════════════════════
+function buildFeed() {
+  const f=document.getElementById('stream-feed');
+  if (!f) return;
+  f.innerHTML = S.log.slice(0,18).map(e=>`
+    <div class="sentry ${e.type}">
+      <div class="stop"><span class="ssrc ${e.type}">${e.src}</span><span class="stime">${e.time}</span></div>
+      <div class="sarea">▸ ${e.area}</div>
+      <div class="sdtl">${e.detail}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+// ANALYTICS
+// ══════════════════════════════════════════════════
+function buildAnalytics() {
+  document.getElementById('a-tabs').innerHTML = AREAS.map(a=>
+    `<div class="pill ${S.aArea===a.id?'active':''}" onclick="selArea('${a.id}')">${a.icon} ${a.name}</div>`
+  ).join('');
+  renderABody();
+}
+function selArea(id) {
+  S.aArea = id;
+  Object.values(S.charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  S.charts = {};
+  buildAnalytics();
+}
+function rnd(b,sp,n){ let v=b,o=[]; for(let i=0;i<n;i++){v=Math.max(10,Math.min(100,v+(Math.random()-.45)*sp));o.push(Math.round(v*10)/10);} return o; }
+function renderABody() {
+  const a = AREAS.find(x=>x.id===S.aArea);
+  document.getElementById('a-body').innerHTML = `
+    <div class="mgrid">${a.metrics.map(m=>{
+      const d=((Math.random()-.5)*6).toFixed(1);
+      const good=(m.dir===1&&d>0)||(m.dir===-1&&d<0);
+      return `<div class="mtile">
+        <div class="ml"><span>${m.l}</span><span class="${m.real?'ltag':'stag'}">${m.real?'LIVE':'SIM'}</span></div>
+        <div><span class="mv">${m.v}</span><span class="mu"> ${m.u}</span></div>
+        <div class="mc ${good?'ug':'dg'}">${good?'↑':'↓'} ${Math.abs(d)} vs last week</div>
+      </div>`;}).join('')}</div>
+    <div class="ccrd"><h3>${a.icon} ${a.long} — 30-Day Score</h3><div class="cbox"><canvas id="ct"></canvas></div></div>
+    <div class="ccrd"><h3>📊 Weekly Breakdown</h3><div class="cbox"><canvas id="cw"></canvas></div></div>
+    <div class="slbl" style="padding-left:11px;padding-top:2px;">Passive Data Sources</div>
+    <div class="srctags">${a.sensors.map(s=>`<span class="srct">✓ ${s}</span>`).join('')}</div>`;
+  setTimeout(()=>{
+    const days = Array.from({length:30},(_,i)=>{const d=new Date();d.setDate(d.getDate()-29+i);return `${d.getDate()}/${d.getMonth()+1}`;});
+    const wk = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const ct=document.getElementById('ct'), cw=document.getElementById('cw');
+    if(ct) S.charts.t = new Chart(ct,{type:'line',data:{
+      labels:days.filter((_,i)=>i%3===0),
+      datasets:[{data:rnd(a.score,9,30).filter((_,i)=>i%3===0),borderColor:a.color,
+        backgroundColor:a.color+'18',fill:true,tension:.4,pointRadius:2,borderWidth:2}]
+    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{min:20,max:100,grid:{color:'#F0F4F8'},ticks:{font:{size:9},color:'#94A3B8'}},
+              x:{grid:{display:false},ticks:{font:{size:8},color:'#94A3B8',maxRotation:0}}}}});
+    if(cw) S.charts.w = new Chart(cw,{type:'bar',data:{
+      labels:wk,datasets:[{data:wk.map(()=>Math.round(a.score+(Math.random()-.5)*18)),
+        backgroundColor:wk.map((_,i)=>i<5?a.color+'CC':a.color+'55'),borderRadius:5}]
+    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{min:0,max:100,grid:{color:'#F0F4F8'},ticks:{font:{size:9},color:'#94A3B8'}},
+              x:{grid:{display:false},ticks:{font:{size:9},color:'#94A3B8'}}}}});
+  },50);
+}
+
+// ══════════════════════════════════════════════════
+// ALERTS
+// ══════════════════════════════════════════════════
+function buildAlerts() {
+  const cnts={GREEN:0,YELLOW:0,ORANGE:0,RED:0};
+  AREAS.forEach(a=>a.triggers.filter(t=>t.on).forEach(t=>cnts[t.sev]++));
+  document.getElementById('acnts').innerHTML =
+    [['GREEN','#22C55E'],['YELLOW','#EAB308'],['ORANGE','#F97316'],['RED','#EF4444']].map(([lvl,clr])=>
+    `<div class="act"><div class="acv" style="color:${clr}">${cnts[lvl]}</div>
+     <div class="acl" style="color:${clr}">${lvl}</div></div>`).join('');
+  const ord={RED:0,ORANGE:1,YELLOW:2,GREEN:3};
+  const acts=[];
+  AREAS.forEach(a=>a.triggers.filter(t=>t.on).forEach(t=>acts.push({...t,area:a.long,ico:a.icon})));
+  acts.sort((a,b)=>ord[a.sev]-ord[b.sev]);
+  document.getElementById('alist').innerHTML = acts.map(t=>`
+    <div class="ali ai-${t.sev}">
+      <div class="ait">${sevLbl(t.sev)}</div>
+      <div class="aid">${t.t}</div>
+      <div class="aim"><span class="aia">${t.ico} ${t.area}</span><span class="aitm">${tAgo()}</span></div>
+    </div>`).join('');
+  document.getElementById('alsys').innerHTML =
+    [['GREEN','#22C55E','Stable','All scores above threshold. Positive reinforcement. No intervention.'],
+     ['YELLOW','#EAB308','Attention Needed','Trigger fired. Automated content module delivered.'],
+     ['ORANGE','#F97316','Structured Intervention','Multiple triggers. Executive initiates protocol.'],
+     ['RED','#EF4444','Escalation','Critical threshold. Specialist engages within 48 hours.']
+    ].map(([l,c,s,d])=>`<div class="lcard" style="border-left-color:${c}">
+      <div class="lcl" style="color:${c}">● ${l} — ${s}</div>
+      <div class="lcd">${d}</div></div>`).join('');
+}
+function sevLbl(s){return{GREEN:'✅ Stable',YELLOW:'⚠️ Warning',ORANGE:'🔶 Attention Required',RED:'🔴 Critical Escalation'}[s];}
+function tAgo(){ const m=Math.floor(Math.random()*90); return m<2?'Just now':m<60?`${m}m ago`:`${Math.floor(m/60)}h ago`; }
+
+// ══════════════════════════════════════════════════
+// DETAIL
+// ══════════════════════════════════════════════════
+function openD(id) {
+  const a = AREAS.find(x=>x.id===id);
+  document.getElementById('d-title').textContent = a.icon+' '+a.long;
+  const s=sc(a.score);
+  document.getElementById('d-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:13px;margin-bottom:13px;">
+      <div style="width:58px;height:58px;border-radius:16px;background:${a.color}18;font-size:26px;display:flex;align-items:center;justify-content:center;">${a.icon}</div>
+      <div>
+        <div style="font-size:30px;font-weight:900;color:${s};line-height:1">${a.score}<span style="font-size:13px;color:#94A3B8;">/100</span></div>
+        <div class="apill p-${a.al}" style="margin:4px 0 0;font-size:10px;">● ${a.al}</div>
+        ${a.real ? '<div style="font-size:9px;color:var(--mint);font-weight:800;margin-top:3px;">✓ REAL SENSOR DATA ACTIVE</div>' : ''}
+      </div>
+    </div>
+    <div style="font-size:11px;color:#4A5568;line-height:1.65;margin-bottom:3px;">${a.desc}</div>
+    <div class="dsec">📡 Passive Data Sources</div>
+    <div style="margin-bottom:3px;">${a.sensors.map(s=>`<span class="srct">${s}</span>`).join('')}</div>
+    <div class="dsec">📈 Current Metrics</div>
+    <div style="background:#F8FAFC;border-radius:10px;overflow:hidden;margin-bottom:3px;">
+      ${a.metrics.map((m,i)=>`
+        <div class="dmr" style="border-bottom:${i<a.metrics.length-1?'1px solid #E2E8F0':'none'}">
+          <div>
+            <span class="dml">${m.l}</span>
+            ${m.real?'<span class="ltag show" style="display:inline-block;margin-left:5px;">LIVE</span>':''}
+          </div>
+          <span class="dmv">${m.v} <span style="font-size:10px;font-weight:400;color:#94A3B8">${m.u}</span></span>
+        </div>`).join('')}
+    </div>
+    <div class="dsec">🎯 Trigger Rules (${a.triggers.filter(t=>t.on).length} active)</div>
+    ${a.triggers.map(t=>`
+      <div class="dtr">
+        <div class="dtd" style="background:${t.on?(t.sev==='RED'?'#EF4444':t.sev==='ORANGE'?'#F97316':'#EAB308'):'#CBD5E1'}"></div>
+        <div>
+          <div class="dtt" style="${t.on?'color:#0F172A;font-weight:600;':''}">${t.t}</div>
+          ${t.on?`<span class="dab" style="color:${t.sev==='RED'?'#EF4444':t.sev==='ORANGE'?'#F97316':'#EAB308'}">⚡ ACTIVE — ${t.sev}</span>`:''}
+        </div>
+      </div>`).join('')}
+    <div style="height:6px;"></div>`;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeD(){ document.getElementById('overlay').classList.remove('open'); }
+
+// ══════════════════════════════════════════════════
+// SIMULATION TICK (supplements real data)
+// ══════════════════════════════════════════════════
+function tick() {
+  S.tick++;
+  S.dp += Math.floor(Math.random()*3)+1;
+  const dpEl=document.getElementById('dp-cnt'); if(dpEl) dpEl.textContent=S.dp.toLocaleString('en-IN');
+
+  // Add simulated stream event
+  const ev = STREAMS[S.si % STREAMS.length]; S.si++;
+  const ts = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  S.log.unshift({...ev, time:ts});
+  if (S.log.length>30) S.log.pop();
+  if (S.screen==='monitor') buildFeed();
+
+  // Drift simulated scores (skip real-data areas)
+  if (S.tick%4===0) {
+    let tot=0;
+    AREAS.forEach(a => {
+      if (!a.real) a.score = Math.max(20, Math.min(100, Math.round(a.score+(Math.random()-.5)*2.5)));
+      tot += a.score;
+    });
+    const dna = Math.round(tot/AREAS.length);
+    const dv=document.getElementById('dna-v'); if(dv) dv.textContent=dna;
+    drawGauge(dna);
+    if (S.screen==='home') AREAS.forEach(a=>refreshCard(a.id));
+  }
+
+  // Update ticker
+  if (S.screen==='home') {
+    const steps = Sensors.accelOK ? Sensors.steps : 4200+Math.floor(S.tick*2.8);
+    const hrv = (34+Math.random()*9).toFixed(0);
+    const sleep = (5.8+Math.random()*1.2).toFixed(1);
+    const screenMs = Sensors.screenTotalMs + (Date.now()-Sensors.screenOnAt);
+    const scrH = (screenMs/3600000).toFixed(1);
+    const el=document.getElementById('ticker');
+    if (el) el.textContent=`📡 Live: ${steps.toLocaleString('en-IN')} steps · HRV ${hrv}ms · Sleep ${sleep}h · Screen ${scrH}h`;
+    const sl=document.getElementById('sync-lbl');
+    if (sl) sl.textContent = S.tick%10<2?'Synced now':`${S.tick%10}s ago`;
+  }
+  if (S.screen==='monitor') {
+    const tc=document.getElementById('tr-cnt');
+    if(tc) tc.textContent = AREAS.reduce((n,a)=>n+a.triggers.filter(t=>t.on).length,0);
+    if(Sensors.accelOK){const ac=document.getElementById('api-cnt');if(ac)ac.textContent='12 + 5 device';}
+  }
+  Sensors.updatePanel();
+}
+
+function updateClock() {
+  const n=new Date(), h=String(n.getHours()).padStart(2,'0'), m=String(n.getMinutes()).padStart(2,'0');
+  const el=document.getElementById('clk'); if(el) el.textContent=`${h}:${m}`;
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+function init() {
+  for(let i=0;i<12;i++){
+    const d=new Date(); d.setSeconds(d.getSeconds()-(12-i)*16);
+    S.log.push({...STREAMS[i%STREAMS.length],
+      time:d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+  }
+  buildHome(); drawGauge(71); buildFeed(); updateClock();
+  Sensors.startScreen(); Sensors.startNetwork(); Sensors.updatePanel();
+  setInterval(tick, 2800);
+  setInterval(updateClock, 30000);
+}
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
